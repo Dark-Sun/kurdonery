@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Kurdonery"><meta name="theme-color" content="#10141d">
+<link rel="apple-touch-icon" href="icon.png">
+<meta name="robots" content="noindex">
+<title>Kurdonery</title>
+<meta name="description" content="Невелика вулиця: пройтися, проїхатися велосипедом або автівкою, вранці й увечері.">
+<meta property="og:title" content="Kurdonery"><meta property="og:description" content="Невелика вулиця: пройтися, проїхатися велосипедом або автівкою."><meta property="og:image" content="card.jpg">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23a34b43'/%3E%3Cpath d='M12 32 15 6h2l3 26' fill='%23f2efe9'/%3E%3C/svg%3E">
+
+<style>
+	:root { --ink: #f4f1ea; --dim: rgba(244, 241, 234, .72); --path: #c25a4e; --night: #10141d; color-scheme: dark; }
+	* { box-sizing: border-box; margin: 0; }
+	html, body { height: 100%; overflow: hidden; background: var(--night); color: var(--ink); font: 400 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; overscroll-behavior: none; -webkit-text-size-adjust: 100%; -webkit-tap-highlight-color: transparent; -webkit-font-smoothing: antialiased; }
+	canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; outline: none; touch-action: none; }
+	button { font: inherit; color: inherit; cursor: pointer; background: none; border: 0; } button:focus-visible, a:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+	a { color: inherit; }
+	[hidden] { display: none !important; }
+
+	/* opening: the picture turns from morning to evening as far as the loading has got */
+	#open { position: fixed; z-index: 4; inset: 0; transition: opacity .9s; } #open.gone { opacity: 0; pointer-events: none; }
+	#open i { position: absolute; inset: 0; background: center / cover no-repeat; } #open #morning { background-image: url(morning.webp); } #open #evening { background-image: url(evening.webp); clip-path: inset(0 calc(100% - var(--k, 0) * 100%) 0 0); }
+	#edge { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--ink); left: calc(var(--k, 0) * 100%); opacity: .85; transition: opacity .6s; } .done #edge { opacity: 0; }
+	.done #morning { visibility: hidden; } .done #evening { opacity: 0; transition: opacity 1.6s .3s; }          /* ready: the living street shows behind the words */
+	#open::after { content: ""; position: absolute; inset: 0; background: linear-gradient(to top, rgba(10, 13, 20, .88), rgba(10, 13, 20, .45) 38%, rgba(10, 13, 20, 0) 68%); }
+	#words { position: absolute; z-index: 1; left: calc(env(safe-area-inset-left) + clamp(20px, 5vw, 72px)); right: calc(env(safe-area-inset-right) + clamp(20px, 5vw, 72px)); bottom: calc(env(safe-area-inset-bottom) + clamp(22px, 5vh, 56px)); display: grid; grid-template-columns: 1fr auto; gap: 18px 48px; align-items: end; }
+	h1 { font-size: clamp(40px, 7.2vw, 104px); line-height: .96; font-weight: 600; letter-spacing: -.035em; text-wrap: balance; }
+	#line { margin-top: 14px; color: var(--dim); min-height: 1.5em; font-size: clamp(15px, 1.25vw, 18px); max-width: 46ch; }
+	#go { margin-top: 22px; background: var(--ink); color: #171a21; padding: 13px 26px; border-radius: 999px; font-weight: 600; font-size: 17px; transition: background .2s, transform .2s; } #go:hover { background: #fff; transform: translateY(-1px); } #go[disabled] { background: rgba(244, 241, 234, .16); color: var(--dim); cursor: default; transform: none; font-variant-numeric: tabular-nums; }
+	dl { display: grid; grid-template-columns: auto auto; gap: 5px 18px; font-size: 14px; color: var(--dim); } dt { text-align: right; color: var(--ink); font-weight: 600; } dd { white-space: nowrap; }
+	.small { font-size: 13px; color: var(--dim); } .small b { color: var(--ink); font-weight: 600; } .small button { text-decoration: underline; text-underline-offset: 3px; padding: 0; }
+
+	/* while playing */
+	#hint, #note { position: fixed; z-index: 2; left: 50%; transform: translateX(-50%); padding: 8px 18px; border-radius: 999px; background: rgba(13, 16, 23, .62); font-size: 15px; pointer-events: none; opacity: 0; transition: opacity .25s; white-space: pre-wrap; text-align: center; width: max-content; max-width: calc(100vw - 32px); } #hint { bottom: 7vh; } #note { top: 6vh; font-weight: 600; } .on { opacity: 1 !important; }
+	#menu, #credits { position: fixed; z-index: 3; inset: 0; background: rgba(10, 13, 20, .72); display: grid; place-items: center; padding: 24px; overflow: auto; }
+	#menu > div { display: grid; grid-template-columns: auto auto; gap: 24px clamp(32px, 7vw, 110px); align-items: center; } #menu nav { display: grid; justify-items: start; gap: 2px; }
+	#menu nav button { font-size: clamp(24px, 2.7vw, 36px); font-weight: 600; letter-spacing: -.02em; padding: 5px 0; color: var(--dim); transition: color .15s; } #menu nav button:hover, #menu nav button:first-child { color: var(--ink); }
+	#credits { background: rgba(10, 13, 20, .94); } #credits div { max-width: 62ch; font-size: 15px; } #credits p, #credits li { margin: 0 0 10px; color: var(--dim); } #credits b { color: var(--ink); font-weight: 600; } #credits h2 { font-size: 26px; letter-spacing: -.02em; margin-bottom: 16px; } #credits ul { padding: 0; list-style: none; } #credits button { background: var(--ink); color: #171a21; border-radius: 999px; padding: 9px 20px; font-weight: 600; margin-top: 8px; }
+	/* fingers: left thumb walks and steers, right thumb looks around, buttons under the right thumb */
+	#touch { position: fixed; inset: 0; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+	#stick { position: absolute; width: 124px; height: 124px; margin: -62px 0 0 -62px; border-radius: 50%; border: 2px solid rgba(244, 241, 234, .34); background: rgba(13, 16, 23, .24); left: calc(env(safe-area-inset-left) + 98px); top: calc(100% - env(safe-area-inset-bottom) - 112px); opacity: .6; pointer-events: none; }
+	#stick i { position: absolute; left: 50%; top: 50%; width: 54px; height: 54px; margin: -27px 0 0 -27px; border-radius: 50%; background: rgba(244, 241, 234, .82); transform: translate(var(--x, 0), var(--y, 0)); } #stick.held { opacity: 1; } #stick.run { border-color: var(--path); background: rgba(194, 90, 78, .28); }
+	#touch button { position: absolute; border-radius: 999px; background: rgba(13, 16, 23, .55); color: var(--ink); font-size: 14px; font-weight: 600; line-height: 1.1; touch-action: none; } #touch button.held { background: rgba(244, 241, 234, .9); color: #171a21; }
+	#touch .round { width: 72px; height: 72px; padding: 0; } #touch .big { width: 92px; height: 92px; font-size: 17px; background: rgba(194, 90, 78, .78); } #touch .pill { height: 44px; padding: 0 18px; }
+	#b1 { right: calc(env(safe-area-inset-right) + 22px); bottom: calc(env(safe-area-inset-bottom) + 30px); } #b2 { right: calc(env(safe-area-inset-right) + 124px); bottom: calc(env(safe-area-inset-bottom) + 24px); } #b3 { right: calc(env(safe-area-inset-right) + 32px); bottom: calc(env(safe-area-inset-bottom) + 134px); } #b4 { right: calc(env(safe-area-inset-right) + 114px); bottom: calc(env(safe-area-inset-bottom) + 108px); }
+	#pause { right: calc(env(safe-area-inset-right) + 16px); top: calc(env(safe-area-inset-top) + 14px); } #look { right: calc(env(safe-area-inset-right) + 108px); top: calc(env(safe-area-inset-top) + 14px); } #out { left: calc(env(safe-area-inset-left) + 16px); top: calc(env(safe-area-inset-top) + 14px); }
+	.fingers #hint { bottom: auto; top: calc(env(safe-area-inset-top) + 74px); padding: 13px 24px; font-size: 17px; font-weight: 600; background: var(--ink); color: #171a21; } .fingers #hint.on { pointer-events: auto; touch-action: none; } .fingers #note { top: calc(env(safe-area-inset-top) + 136px); }
+	.fingers #keys, .fingers #keys2, .fingers .mouse, body:not(.fingers) .finger { display: none !important; } .fingers #menu > div { grid-template-columns: 1fr; }
+	#how { list-style: none; padding: 0; font-size: 14px; color: var(--dim); } #how b { color: var(--ink); font-weight: 600; }
+	@media (max-width: 760px) { #words { grid-template-columns: 1fr; } #words dl { display: none; } #menu > div { grid-template-columns: 1fr; } }
+	@media (max-height: 520px) { #words dl { display: none; } h1 { font-size: 44px; } #go { margin-top: 12px; } #how { display: none; } #menu nav button { font-size: 21px; } #menu nav { gap: 0; } }
+	@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+<canvas id="canvas" tabindex="0">Ваш браузер не може показати цю вулицю.</canvas>
+<div id="touch" class="finger" hidden>
+	<div id="stick"><i></i></div>
+	<button id="out" class="pill" data-tap="ride">Вийти</button><button id="look" class="pill" data-tap="view">Вигляд</button><button id="pause" class="pill">Пауза</button>
+	<button id="b4" class="round"></button><button id="b3" class="round"></button><button id="b2" class="round"></button><button id="b1" class="round"></button>
+</div>
+<div id="hint" role="status"></div><div id="note" role="status"></div>
+
+<main id="open">
+	<i id="morning"></i><i id="evening"></i><span id="edge"></span>
+	<div id="words">
+		<div>
+			<h1>Kurdonery</h1>
+			<p id="line" aria-live="polite">Невелика вулиця: пройтися, проїхатися велосипедом або автівкою.</p>
+			<button id="go" disabled>Завантаження</button>
+			<p class="small" style="margin-top:16px"><span class="mouse">Найкраще в Chrome, Edge або Safari, зі звуком.</span><span class="finger"><b>Найкраще враження — на ПК або Mac.</b> На телефоні картинка простіша.</span> <button data-credits>Автори</button></p>
+		</div>
+		<dl id="keys"><dt>W A S D</dt><dd>іти, їхати</dd><dt>Миша</dt><dd>роззиратися</dd><dt>Shift</dt><dd>бігти, їхати швидше</dd><dt>Пробіл</dt><dd>стрибок, ручник</dd><dt>F</dt><dd>автівка або велосипед</dd><dt>V</dt><dd>змінити вигляд</dd><dt>Клік</dt><dd>нахамити</dd><dt>N</dt><dd>ранок або вечір</dd><dt>R</dt><dd>назад на початок</dd><dt>Esc</dt><dd>пауза</dd></dl>
+		<ul id="how" class="finger"><li><b>Лівий палець</b> іде й кермує, за край кола — біжить</li><li><b>Правий палець</b> роззирається</li></ul>
+	</div>
+</main>
+
+<section id="menu" hidden aria-label="Пауза">
+	<div>
+		<nav><button data-do="menu">Гуляти далі</button><button data-do="time" id="time">Зробити вечір</button><button data-do="reset">Назад на початок</button><button id="mute">Вимкнути звук</button><button id="full">На весь екран</button><button data-credits>Автори</button></nav>
+		<dl id="keys2"></dl>
+	</div>
+</section>
+
+<section id="credits" hidden aria-label="Автори">
+	<div>
+		<h2>Автори</h2>
+		<ul>
+			<li>Приватна фанатська модель району, не сторінка забудовника.</li>
+			<li><b>Автівки</b> <a href="https://sketchfab.com/3d-models/generic-passenger-car-pack-20f9af9b8a404d5cb022ac6fe87f21f5" target="_blank" rel="noopener">Generic passenger car pack</a>, автор Comrade1280, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>. Розібрані на частини, перефарбовані та спрощені.</li>
+			<li><b>Люди</b> фігури й рухи Microsoft Rocketbox, MIT. Декому змінено одяг і зачіску.</li>
+			<li><b>Їзда автівкою</b> Godot Easy Vehicle Physics, автор David Shoemaker, MIT. <b>Їзда велосипедом</b> biking-simulation, автор Josh Taylor, MIT.</li>
+			<li><b>Вулиці й будинки навколо</b> намальовані за даними карти © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">учасники OpenStreetMap</a>, ODbL.</li>
+			<li><b>Поверхні</b> частково з Poly Haven, CC0. <b>Звуки</b> CC0 і суспільне надбання.</li>
+			<li><b>Рушій</b> <a href="https://godotengine.org" target="_blank" rel="noopener">Godot</a>, MIT.</li>
+		</ul>
+		<p>Люди вигадані. Жодна автівка, велосипедист чи перехожий не постраждали. <a href="licences.txt" target="_blank">Повні тексти ліцензій</a> (англійською)</p>
+		<button data-close>Закрити</button>
+	</div>
+</section>
+
+<script>
+/* before the engine starts */
+(() => {
+	const ctxs = []; for (const n of ['AudioContext', 'webkitAudioContext']) if (window[n]) { const A = window[n]; window[n] = class extends A { constructor(...a) { super(...a); ctxs.push(this); } }; }
+	const wake = () => ctxs.forEach((c) => { if (c.state !== 'running' && c.state !== 'closed') c.resume().catch(() => {}); }); for (const e of ['pointerup', 'touchend', 'click', 'keydown']) addEventListener(e, wake, true);          // phones silence a page until it is touched, and again after a call
+	if (window.AudioWorklet) { const add = AudioWorklet.prototype.addModule; AudioWorklet.prototype.addModule = async function (url, o) {          // now and then a browser gives up on these two small files, and the street would stay silent. A failed address stays failed, so the second try brings the text along
+		try { return await add.call(this, url, o); } catch (e) {
+			for (let i = 0; ; i++) try { const r = await fetch(url, { cache: 'reload' }); if (!r.ok) throw e; return await add.call(this, URL.createObjectURL(new Blob([await r.text()], { type: 'text/javascript' })), o); } catch (x) { if (i > 4) throw x; await new Promise((f) => setTimeout(f, 300 * (i + 1))); }
+		} }; }
+	const dots = window.devicePixelRatio || 1, phone = matchMedia('(pointer: coarse)').matches; Object.defineProperty(window, 'devicePixelRatio', { configurable: true, get: () => phone ? Math.min(dots, 2) : 1 });          // full sharpness of the screen costs more than it shows
+	window.street = { phone, fingers: phone }; document.body.classList.toggle('fingers', phone);
+})();
+</script>
+<script src="index.js"></script>
+<script>
+(() => {
+	const $ = (s) => document.querySelector(s), root = $('#open'), go = $('#go'), line = $('#line'), canvas = $('#canvas'), pads = $('#touch'), street = window.street; let ear = null, playing = false, muted = false, k = 0, timer = 0, failed = false;
+	$('#keys2').innerHTML = $('#keys').innerHTML; $('#full').hidden = !document.fullscreenEnabled;
+	const LINES = ['Поливаємо траву на узбіччі', 'Вчимо голубів поводитися тихо', 'Просимо всіх іти, а не позувати', 'Паркуємо шістдесят автівок, більшість навіть рівно', 'Підкачуємо велосипедні шини', 'Вішаємо сонце, трохи занизько', 'Повертаємо листя на дерева', 'Пояснюємо червоній сукні, куди йти', 'Фарбуємо зебру', 'Перевіряємо гальма. Ну, принаймні дивимося на них', 'Готуємо ліхтарі на вечір'];
+	let at = Math.floor(Math.random() * LINES.length), talk = 0; const chat = () => { const next = () => { line.textContent = LINES[at++ % LINES.length] + '.'; }; next(); talk = setInterval(next, 2600); };
+	const show = (v) => { k = Math.max(k, Math.min(1, v)); root.style.setProperty('--k', k); if (!playing && k < 1) go.textContent = 'Завантаження ' + Math.floor(k * 100) + ' %'; };
+	const fail = (t, again) => { failed = true; clearInterval(talk); line.textContent = t; go.hidden = !again; go.disabled = false; go.textContent = 'Перезавантажити'; go.onclick = () => location.reload(); };
+	const say = (...w) => ear && ear(...w);
+	Object.assign(street, {
+		listen(f) { ear = f; },
+		progress(v) { show(0.72 + 0.28 * v); },
+		ready() { clearInterval(talk); show(1); root.classList.add('done'); line.textContent = 'Вулиця готова.'; go.disabled = false; go.textContent = 'Вийти надвір'; go.focus({ preventScroll: true }); },
+		menu(open) { $('#menu').hidden = !open; pads.hidden = open; let_go(); if (open) { $('#hint').classList.remove('on'); if (!street.fingers) $('#menu nav button').focus({ preventScroll: true }); } else { $('#credits').hidden = true; canvas.focus(); } },
+		day(d) { $('#time').textContent = d ? 'Зробити вечір' : 'Зробити ранок'; },
+		note(t, hold, keys) { if (keys && street.fingers) return; const n = $('#note'); n.textContent = t; n.classList.add('on'); clearTimeout(timer); timer = setTimeout(() => n.classList.remove('on'), hold * 1000); },
+		hint(t) { const h = $('#hint'); if (t) h.textContent = street.fingers ? t : 'F: ' + t; h.classList.toggle('on', !!t); },
+		mode(m) { const B = SETS[m]; pads.dataset.mode = m; $('#out').hidden = m === 'walk'; for (const id of ['b1', 'b2', 'b3', 'b4']) { const b = $('#' + id), q = B[id]; b.hidden = !q; b.classList.remove('held', 'big'); if (q) { b.textContent = q[0]; b.dataset.does = q[1]; b.classList.toggle('big', q[1] === 'gas'); } } let_go(); },
+		full() { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen && document.documentElement.requestFullscreen().catch(() => {}); },
+	});
+
+	/* ---- fingers. Every button: words, what it does. gas, stop and hand work as long as they are held, the rest at the touch */
+	const SETS = { walk: { b1: ['Стрибок', 'jump'], b2: ['Удар', 'hit'] }, car: { b1: ['Газ', 'gas'], b2: ['Гальмо', 'stop'], b3: ['Ручник', 'hand'], b4: ['Сигнал', 'use'] }, bike: { b1: ['Крутити', 'gas'], b2: ['Гальмо', 'stop'], b3: ['Стрибок', 'hand'], b4: ['Дзвінок', 'use'] } };
+	const HELD = ['gas', 'stop', 'hand'], stick = $('#stick'), R = 58, thumbs = new Map();          // thumbs: finger -> what it is busy with
+	const lean = (x, y) => { const d = Math.hypot(x, y), l = Math.min(1, d / R), f = l < 0.14 ? 0 : (l - 0.14) / 0.86 / (d || 1), run = d > R * 1.2; stick.style.setProperty('--x', x / Math.max(1, d / R) + 'px'); stick.style.setProperty('--y', y / Math.max(1, d / R) + 'px'); stick.classList.toggle('run', run && pads.dataset.mode === 'walk'); say('pad', x * f, -y * f, run); };
+	const press = (b, on) => { b.classList.toggle('held', on); const w = b.dataset.does; if (HELD.includes(w)) say(w, on ? 1 : 0); else if (on) say('do', w); };
+	const lift = (id) => { const t = thumbs.get(id); if (!t) return; thumbs.delete(id); if (t.b) press(t.b, false); if (t.stick) { stick.classList.remove('held'); stick.style.left = stick.style.top = ''; lean(0, 0); } };
+	const let_go = () => { for (const id of [...thumbs.keys()]) lift(id); };
+	pads.addEventListener('pointerdown', (e) => {
+		if (e.target.closest('.pill')) return; e.preventDefault(); const b = e.target.closest('.round'); if (b) { thumbs.set(e.pointerId, { b }); press(b, true); return; }
+		if (e.clientX < innerWidth * 0.45 && ![...thumbs.values()].some((t) => t.stick)) { const x = Math.max(70, e.clientX), y = Math.min(innerHeight - 70, e.clientY); thumbs.set(e.pointerId, { stick: true, x, y }); stick.classList.add('held'); stick.style.left = x + 'px'; stick.style.top = y + 'px'; lean(e.clientX - x, e.clientY - y); }
+		else thumbs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+	});
+	addEventListener('pointermove', (e) => { const t = thumbs.get(e.pointerId); if (!t || t.b) return; if (t.stick) lean(e.clientX - t.x, e.clientY - t.y); else { say('look', (e.clientX - t.x) * 0.0052, (e.clientY - t.y) * 0.004); t.x = e.clientX; t.y = e.clientY; } });
+	for (const n of ['pointerup', 'pointercancel']) addEventListener(n, (e) => lift(e.pointerId)); addEventListener('blur', let_go);
+	pads.addEventListener('touchmove', (e) => e.preventDefault(), { passive: false }); pads.addEventListener('contextmenu', (e) => e.preventDefault());
+	document.querySelectorAll('[data-tap]').forEach((b) => { b.onclick = () => say('do', b.dataset.tap); }); $('#hint').onclick = () => { if (street.fingers) say('do', 'ride'); }; $('#pause').onclick = () => say('menu');
+	addEventListener('pointerdown', (e) => { if (e.pointerType === 'touch' && !street.fingers) { street.fingers = true; document.body.classList.add('fingers'); pads.hidden = !playing; } }, true);          // a computer with a touch screen
+	document.addEventListener('visibilitychange', () => { if (document.hidden && playing && street.fingers && $('#menu').hidden) say('menu'); });
+
+	const begin = () => { if (playing || !ear) return; playing = true; root.classList.add('gone'); pads.hidden = false; canvas.focus(); say('start'); setTimeout(() => { root.hidden = true; }, 1000); };
+	go.onclick = begin; street.mode('walk');
+	document.querySelectorAll('[data-do]').forEach((b) => { b.onclick = () => { canvas.focus(); say(b.dataset.do); if (b.dataset.do === 'time') say('menu'); }; });
+	$('#mute').onclick = () => { muted = !muted; say('mute', muted); $('#mute').textContent = muted ? 'Увімкнути звук' : 'Вимкнути звук'; };
+	$('#full').onclick = () => street.full();
+	document.querySelectorAll('[data-credits]').forEach((b) => { b.onclick = () => { $('#credits').hidden = false; $('[data-close]').focus({ preventScroll: true }); }; }); $('[data-close]').onclick = () => { $('#credits').hidden = true; };
+	addEventListener('keydown', (e) => { if (e.code !== 'Escape') return; if (!$('#credits').hidden) { $('#credits').hidden = true; e.stopPropagation(); } else if (!$('#menu').hidden && document.activeElement !== canvas) say('menu'); }, true);
+
+	const CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":90057460,"index.wasm":39514754},"focusCanvas":false,"gdextensionLibs":[],"godotPoolSize":4};
+	async function start() {
+		go.disabled = true; go.onclick = begin; show(0.01); chat();
+		const missing = Engine.getMissingFeatures({ threads: false });
+		if (missing.length) { fail('Цей браузер не може показати вулицю: ' + missing.join(', ') + '. Спробуйте свіжий Chrome, Edge, Firefox або Safari.'); return; }
+		try { await new Engine(CONFIG).startGame({ canvas, onProgress: (now, all) => { if (all > 0) show(0.72 * now / all); } }); }
+		catch (e) { console.error(e); fail('Щось пішло не так під час завантаження. Зазвичай допомагає перезавантажити сторінку.', true); }
+	}
+	addEventListener('webglcontextlost', (e) => { e.stopPropagation(); e.preventDefault(); if (!failed) { pads.hidden = true; root.hidden = false; root.classList.remove('gone', 'done'); fail(street.phone ? 'Телефону забракло пам’яті або він згорнув вулицю. Закрийте інші вкладки й перезавантажте сторінку.' : 'Відеокарта здалася. Закрийте інші важкі вкладки й перезавантажте сторінку.', true); } }, true);
+	if (street.phone) { line.textContent = 'Вулиця важить близько 100 МБ, краще через Wi‑Fi.'; go.disabled = false; go.textContent = 'Завантажити'; go.onclick = start; } else start();
+})();
+</script>
+</body>
+</html>
+
